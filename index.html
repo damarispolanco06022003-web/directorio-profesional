@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Directorio Profesional</title>
+<style>
+body {
+    font-family: Arial;
+    background: linear-gradient(135deg,#667eea,#764ba2);
+    padding:20px;
+}
+.container {
+    max-width:1000px;
+    margin:auto;
+    background:white;
+    padding:30px;
+    border-radius:15px;
+}
+.cards {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+    gap:20px;
+}
+.card {
+    background:#f4f4f4;
+    padding:15px;
+    border-radius:10px;
+    text-align:center;
+}
+.card img {
+    width:100px;
+    height:100px;
+    border-radius:50%;
+    object-fit:cover;
+}
+button {
+    padding:5px 10px;
+    margin:5px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>Directorio de Participantes</h1>
+
+<input type="text" id="nombre" placeholder="Nombre">
+<input type="file" id="foto" accept="image/*">
+<input type="text" id="descripcion" placeholder="Descripción">
+<button onclick="addProfile()">Agregar</button>
+
+<div class="cards" id="cards"></div>
+</div>
+
+<script>
+
+const API_URL = "https://script.google.com/macros/s/AKfycbxCUwyDiaMkC6tIF15Y65RMeyGX0nYdjJBMp2xyRMRzbY-NdHHkaDEBx-940rYXZeMX/exec";
+
+async function loadProfiles(){
+  const res = await fetch(API_URL);
+  const data = await res.json();
+  const container = document.getElementById("cards");
+  container.innerHTML="";
+
+  for(let i=1;i<data.length;i++){
+    const row = data[i];
+    container.innerHTML+=`
+      <div class="card">
+        <img src="${row[2]}">
+        <h3>${row[1]}</h3>
+        <p>${row[3]}</p>
+        <button onclick="deleteProfile('${row[0]}')">Eliminar</button>
+      </div>
+    `;
+  }
+}
+
+async function addProfile(){
+  const nombre = document.getElementById("nombre").value;
+  const descripcion = document.getElementById("descripcion").value;
+  const file = document.getElementById("foto").files[0];
+
+  if(!nombre || !descripcion || !file){
+    alert("Completa todos los campos");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = async function(e){
+    const base64Image = e.target.result;
+
+    await fetch(API_URL,{
+      method:"POST",
+      body:JSON.stringify({
+        action:"add",
+        nombre,
+        foto: base64Image,
+        descripcion
+      })
+    });
+
+    loadProfiles();
+  };
+
+  reader.readAsDataURL(file);
+}
+
+async function deleteProfile(id){
+  await fetch(API_URL,{
+    method:"POST",
+    body:JSON.stringify({
+      action:"delete",
+      id
+    })
+  });
+
+  loadProfiles();
+}
+
+loadProfiles();
+
+</script>
+
+</body>
+</html>
